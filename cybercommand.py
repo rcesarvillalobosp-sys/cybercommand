@@ -266,16 +266,20 @@ def build_script(commands: list[Cmd], values: dict[str, str]) -> tuple[str, int]
 # --------------------------------------------------------------------------- #
 # Interfaz
 # --------------------------------------------------------------------------- #
-BG = "#111827"
-PANEL = "#1f2937"
-INPUT = "#0b1220"
-FG = "#f9fafb"
-MUTED = "#9ca3af"
-ACCENT = "#4ade80"
-WARN = "#fbbf24"
-ERROR = "#f87171"
-BTN = "#166534"
-BTN_ALT = "#374151"
+# Identidad: runbook impreso. Papel gris frío, tinta negra, resaltador amarillo y marcas de uso autorizado.
+BG = "#e6e8e9"
+PANEL = "#ffffff"
+INPUT = "#f4f5f3"
+FG = "#121314"
+MUTED = "#5c6064"
+ACCENT = "#121314"
+HIGHLIGHT = "#ffe45c"
+WARN = "#a35200"
+ERROR = "#c62828"
+BTN = "#121314"
+BTN_ALT = "#dcdfe1"
+LINE = "#c4c8cb"
+CODE_BG = "#f1f2ef"
 
 FIELDS = [  # clave, etiqueta, ejemplo, fila, columna
     ("ip", "IP objetivo", "10.129.121.12", 0, 0),
@@ -324,31 +328,42 @@ class CyberCommandApp:
     # ---- construcción ---------------------------------------------------- #
     def _init_fonts(self):
         families = set(tkfont.families(self.root))
-        sans = next((f for f in ("DejaVu Sans", "Segoe UI", "Helvetica") if f in families), "TkDefaultFont")
-        mono = next((f for f in ("DejaVu Sans Mono", "Consolas", "Courier New") if f in families), "TkFixedFont")
+        sans = next((f for f in ("Bahnschrift", "DejaVu Sans Condensed", "DejaVu Sans", "Segoe UI", "Helvetica") if f in families), "TkDefaultFont")
+        mono = next((f for f in ("Cascadia Mono", "DejaVu Sans Mono", "Consolas", "Courier New") if f in families), "TkFixedFont")
         self.f_base = (sans, 10)
         self.f_small = (sans, 9)
         self.f_bold = (sans, 10, "bold")
         self.f_head = (sans, 11, "bold")
-        self.f_title = (sans, 18, "bold")
+        self.f_title = (sans, 22, "bold")
         self.f_mono = (mono, 10)
 
     def _button(self, parent, text, command, primary=False):
         return tk.Button(parent, text=text, command=command, bg=BTN if primary else BTN_ALT,
-                         fg="white", activebackground=ACCENT, relief="flat", padx=12, pady=5,
-                         cursor="hand2", font=self.f_small)
+                         fg="white" if primary else FG, activebackground=HIGHLIGHT, activeforeground=FG,
+                         relief="flat", padx=12, pady=5, cursor="hand2", font=self.f_small,
+                         highlightthickness=1, highlightbackground=FG, bd=0)
 
     def _build(self):
+        # Marca de uso autorizado, como en un documento clasificado
+        tk.Label(self.root, text="USO AUTORIZADO ÚNICAMENTE  ·  LABORATORIO O AUDITORÍA CON PERMISO ESCRITO",
+                 bg=FG, fg="white", font=(self.f_small[0], 9, "bold"), pady=4).pack(fill="x")
+
         header = tk.Frame(self.root, bg=BG)
         header.pack(fill="x", padx=18, pady=(14, 6))
-        tk.Label(header, text="⌘  CYBERCOMMAND", bg=BG, fg=ACCENT, font=self.f_title).pack(anchor="w")
+        left = tk.Frame(header, bg=BG)
+        left.pack(side="left", fill="x", expand=True)
+        tk.Label(left, text="Runbook de reconocimiento", bg=BG, fg=MUTED, font=(self.f_small[0], 9, "bold")).pack(anchor="w")
+        tk.Label(left, text="CyberCommand", bg=BG, fg=FG, font=self.f_title).pack(anchor="w")
         missing = [t for t, ok in TOOL_AVAILABLE.items() if not ok]
-        sub = "Generador de comandos · No ejecuta nada"
+        sub = "Arma los comandos de cada etapa a partir del objetivo"
         if missing:
             sub += f" · No encontrados en PATH: {', '.join(missing)}"
-        tk.Label(header, text=sub, bg=BG, fg=MUTED, font=self.f_small).pack(anchor="w")
+        tk.Label(left, text=sub, bg=BG, fg=MUTED, font=self.f_small).pack(anchor="w")
+        # Sello: la herramienta solo genera texto
+        tk.Label(header, text="NO EJECUTA\nNADA", bg=BG, fg=ERROR, font=(self.f_small[0], 10, "bold"),
+                 justify="center", padx=10, pady=4, highlightthickness=2, highlightbackground=ERROR).pack(side="right", padx=(10, 0))
 
-        fields = tk.Frame(self.root, bg=PANEL, padx=12, pady=10)
+        fields = tk.Frame(self.root, bg=PANEL, padx=12, pady=10, highlightthickness=1, highlightbackground=FG)
         fields.pack(fill="x", padx=18, pady=6)
         for col in range(3):
             fields.columnconfigure(col, weight=1, uniform="f")
@@ -359,7 +374,7 @@ class CyberCommandApp:
                      font=self.f_small).pack(anchor="w")
             entry = tk.Entry(box, textvariable=self.vars[key], bg=INPUT, fg=FG, insertbackground=FG,
                              relief="flat", font=self.f_mono, highlightthickness=1,
-                             highlightbackground=INPUT, highlightcolor=ACCENT)
+                             highlightbackground=LINE, highlightcolor=FG)
             entry.pack(fill="x", ipady=6, pady=(3, 0))
             self.entries[key] = entry
 
@@ -375,13 +390,12 @@ class CyberCommandApp:
         search.pack(fill="x", padx=18, pady=(6, 2))
         tk.Label(search, text="Filtrar:", bg=BG, fg=MUTED, font=self.f_base).pack(side="left")
         tk.Entry(search, textvariable=self.search_var, bg=PANEL, fg=FG, insertbackground=FG,
-                 relief="flat", font=self.f_base).pack(side="left", fill="x", expand=True,
-                                                       padx=(10, 0), ipady=5)
+                 relief="flat", font=self.f_base, highlightthickness=1, highlightbackground=LINE,
+                 highlightcolor=FG).pack(side="left", fill="x", expand=True, padx=(10, 0), ipady=5)
 
-        self.status = tk.Label(self.root, text="", bg=BG, fg=ACCENT, font=self.f_small, anchor="w")
-        self.status.pack(side="bottom", fill="x", padx=18, pady=(0, 8))
-        tk.Label(self.root, text="Uso autorizado únicamente. Revisa cada comando antes de ejecutarlo.",
-                 bg=BG, fg=MUTED, font=(self.f_small[0], 8)).pack(side="bottom")
+        self.status = tk.Label(self.root, text="Revisa cada comando antes de ejecutarlo.", bg=FG, fg=HIGHLIGHT,
+                               font=self.f_small, anchor="w", padx=18, pady=4)
+        self.status.pack(side="bottom", fill="x")
 
         container = tk.Frame(self.root, bg=BG)
         container.pack(fill="both", expand=True, padx=18, pady=(4, 6))
@@ -403,13 +417,15 @@ class CyberCommandApp:
         """Los widgets se crean UNA vez; al escribir solo se actualiza su texto."""
         for cmd in COMMANDS:
             if cmd.category not in self.headers:
-                self.headers[cmd.category] = tk.Label(self.list_frame, text=cmd.category, bg=BG,
-                                                      fg=ACCENT, font=self.f_head)
+                # Título de etapa subrayado con resaltador
+                self.headers[cmd.category] = tk.Label(self.list_frame, text=f" {cmd.category} ", bg=HIGHLIGHT,
+                                                      fg=FG, font=self.f_head)
             card = Card()
             card.cmd = cmd
             card.current = ""
             card.haystack = " ".join((cmd.category, cmd.name, cmd.description, cmd.template)).lower()
-            card.frame = tk.Frame(self.list_frame, bg=PANEL, padx=10, pady=8)
+            card.frame = tk.Frame(self.list_frame, bg=PANEL, padx=10, pady=8, highlightthickness=1,
+                                  highlightbackground=LINE)
 
             top = tk.Frame(card.frame, bg=PANEL)
             top.pack(fill="x")
@@ -422,7 +438,7 @@ class CyberCommandApp:
             card.desc = tk.Label(card.frame, text=cmd.description, bg=PANEL, fg=MUTED,
                                  font=self.f_small, justify="left", anchor="w")
             card.desc.pack(fill="x", pady=(4, 6))
-            card.text = tk.Text(card.frame, height=1, bg="#030712", fg=ACCENT, relief="flat",
+            card.text = tk.Text(card.frame, height=1, bg=CODE_BG, fg=FG, relief="flat",
                                 font=self.f_mono, wrap="char", padx=8, pady=6,
                                 highlightthickness=0, cursor="xterm")
             card.text.pack(fill="x")
@@ -444,7 +460,7 @@ class CyberCommandApp:
         self.values = values
 
         for key, entry in self.entries.items():
-            color = ERROR if key in errors else INPUT
+            color = ERROR if key in errors else LINE
             entry.configure(highlightbackground=color, highlightcolor=ERROR if key in errors else ACCENT)
 
         query = self.search_var.get().strip().lower()
@@ -499,7 +515,9 @@ class CyberCommandApp:
 
     # ---- acciones -------------------------------------------------------- #
     def _set_status(self, text, color=ACCENT, timeout=3000):
-        self.status.configure(text=text, fg=color)
+        # La barra de estado es negra: se usan tonos claros equivalentes
+        on_dark = {ACCENT: HIGHLIGHT, WARN: "#ffb35c", ERROR: "#ff7b72"}.get(color, color)
+        self.status.configure(text=text, fg=on_dark)
         if self._status_job is not None:
             self.root.after_cancel(self._status_job)
             self._status_job = None
